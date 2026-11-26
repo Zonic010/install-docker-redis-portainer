@@ -12,6 +12,29 @@ Script de instalación automática de **Docker Engine**, **Docker Compose (plugi
 
 Requiere root (o `sudo`), arquitectura `amd64` o `arm64`, y acceso a internet.
 
+## Requisitos previos: curl, sudo y git
+
+El script usa `curl` para descargar la clave de Docker. Para clonar el repositorio necesitas `git`, y para ejecutar comandos como administrador necesitas `sudo`. En Debian mínimo es posible que alguno no esté instalado.
+
+1. Entra como root (`su -` en Debian si no tienes `sudo` todavía).
+2. Actualiza los índices e instala los tres paquetes (funciona igual en Debian 12/13 y Ubuntu):
+   ```bash
+   apt update
+   apt install -y curl sudo git
+   ```
+3. (Opcional, Debian) Para que tu usuario pueda usar `sudo`, añádelo al grupo `sudo` y vuelve a iniciar sesión:
+   ```bash
+   usermod -aG sudo TU_USUARIO
+   ```
+4. Verifica las instalaciones:
+   ```bash
+   curl --version | head -n1
+   sudo --version | head -n1
+   git --version
+   ```
+
+En Ubuntu, `sudo` suele venir instalado y el primer usuario ya pertenece al grupo `sudo`, así que normalmente solo necesitas los pasos 2 y 4.
+
 ## Uso rápido
 
 ```bash
@@ -59,7 +82,19 @@ sudo REDIS_BIND=0.0.0.0 PORTAINER_HTTPS_PORT=9443 bash install-docker-redis-port
 
 ## Después de instalar
 
-- **Portainer:** abre `https://IP_DEL_SERVIDOR:9443` y crea el usuario administrador. Portainer cierra el registro inicial a los 5 minutos; si ocurre, reinicia el contenedor con `docker restart portainer`.
+- **Portainer:** abre `https://IP_DEL_SERVIDOR:9443` y crea el usuario administrador (la contraseña debe tener al menos 12 caracteres). En la pantalla "New Portainer installation" te pedirá el **Setup token**, explicado abajo.
+
+### Dónde encontrar el Setup token de Portainer
+
+Portainer 2.43 / 2.39.4 y posteriores exige un token de configuración en la primera instalación. Está en los logs del contenedor, en la línea que contiene `setup_token=`:
+
+```bash
+docker logs portainer 2>&1 | grep setup_token=
+```
+
+Copia solo el valor del token (sin el texto `setup_token=`) y pégalo en el campo **Setup token**. Si el token es incorrecto o falta, Portainer rechaza la configuración y te remite de nuevo a los logs. Es de un solo uso: no hace falta guardarlo después de crear el administrador.
+
+Si el comando no muestra nada, revisa que el contenedor exista con `docker ps -a | grep portainer` y, si la instalación ya se completó antes, usa tu usuario y contraseña normales.
 - **Redis:** la contraseña queda en `/opt/docker-stack/.env` (permisos 600).
   ```bash
   sudo grep REDIS_PASSWORD /opt/docker-stack/.env
